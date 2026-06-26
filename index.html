@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>XAU/USD Lots Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:      #ffffff;
+  --surface: #f9f9f9;
+  --card:    #ffffff;
+  --border:  #e8e8e8;
+  --border2: #d0d0d0;
+  --text:    #111111;
+  --sub:     #555555;
+  --muted:   #999999;
+  --accent:  #111111;
+  --green:   #1a7a4a;
+  --red:     #c0392b;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Inter', sans-serif;
+  --r:       10px;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:48px 16px 80px;
+}
+
+/* ── Header ── */
+header{
+  text-align:center;
+  margin-bottom:48px;
+  border-bottom:1px solid var(--border);
+  padding-bottom:32px;
+  width:100%;
+  max-width:940px;
+}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:0.22em;
+  color:var(--muted);
+  text-transform:uppercase;
+  margin-bottom:14px;
+}
+h1{
+  font-size:clamp(26px,5vw,42px);
+  font-weight:600;
+  font-family:var(--sans);
+  letter-spacing:-0.03em;
+  color:var(--text);
+  line-height:1.08;
+}
+h1 span{font-weight:300;color:var(--sub);}
+.subtitle{
+  margin-top:8px;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:400;
+  font-family:var(--mono);
+  letter-spacing:0.04em;
+}
+
+/* ── Layout ── */
+.wrapper{
+  width:100%;
+  max-width:940px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+@media(max-width:660px){.wrapper{grid-template-columns:1fr}}
+
+/* ── Card ── */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:24px 22px;
+}
+.card-title{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:22px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--border);
+}
+
+/* ── Form ── */
+.field{margin-bottom:14px;}
+label{
+  display:block;
+  font-size:11px;
+  font-weight:500;
+  color:var(--sub);
+  margin-bottom:5px;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+}
+input,select{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text);
+  font-family:var(--mono);
+  font-size:14px;
+  padding:9px 12px;
+  outline:none;
+  transition:border-color .15s;
+  appearance:none;
+}
+input:focus,select:focus{
+  border-color:var(--text);
+  background:#fff;
+}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 11px center;
+  background-color:var(--surface);
+  padding-right:32px;
+  cursor:pointer;
+}
+select option{background:#fff;}
+
+.input-wrap{position:relative;}
+.input-wrap .pfx{
+  position:absolute;left:11px;top:50%;
+  transform:translateY(-50%);
+  font-family:var(--mono);font-size:13px;
+  color:var(--muted);pointer-events:none;
+}
+.input-wrap input{padding-left:24px;}
+
+/* ── Toggle buttons ── */
+.toggle-row{display:flex;gap:6px;margin-bottom:14px;}
+.toggle-btn{
+  flex:1;padding:8px 6px;
+  border-radius:6px;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--muted);
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.04em;
+  cursor:pointer;
+  transition:all .12s;
+}
+.toggle-btn.active{
+  background:var(--text);
+  border-color:var(--text);
+  color:#fff;
+}
+
+/* ── Direction ── */
+.dir-row{display:flex;gap:6px;margin-bottom:14px;}
+.dir-btn{
+  flex:1;padding:10px;
+  border-radius:6px;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--muted);
+  font-family:var(--mono);
+  font-size:11px;font-weight:600;
+  letter-spacing:0.08em;
+  cursor:pointer;
+  transition:all .12s;
+}
+.dir-btn.buy.active{
+  background:#f0faf5;
+  border-color:var(--green);
+  color:var(--green);
+}
+.dir-btn.sell.active{
+  background:#fdf3f2;
+  border-color:var(--red);
+  color:var(--red);
+}
+
+/* ── Entry price display ── */
+.spot-strip{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:9px 12px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:6px;
+  margin-bottom:14px;
+}
+.spot-strip .slabel{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:0.1em;}
+#spotDisplay{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text);}
+
+/* ── Calc button ── */
+.calc-btn{
+  width:100%;
+  margin-top:18px;
+  padding:12px;
+  border-radius:6px;
+  border:none;
+  background:var(--text);
+  color:#fff;
+  font-family:var(--mono);
+  font-size:12px;font-weight:600;
+  letter-spacing:0.12em;
+  cursor:pointer;
+  transition:opacity .12s,transform .1s;
+}
+.calc-btn:hover{opacity:.85;}
+.calc-btn:active{transform:scale(.99);}
+
+/* ── Results ── */
+.results-card{
+  grid-column:1/-1;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:24px 22px;
+}
+.results-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:12px;
+  margin-top:4px;
+}
+.rblock{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px 14px;
+}
+.rblock.primary{
+  background:#111;
+  border-color:#111;
+}
+.rlabel{
+  font-size:10px;
+  color:var(--muted);
+  font-family:var(--mono);
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.rblock.primary .rlabel{color:rgba(255,255,255,0.45);}
+.rvalue{
+  font-family:var(--mono);
+  font-size:clamp(17px,2.4vw,24px);
+  font-weight:600;
+  color:var(--text);
+  line-height:1;
+}
+.rblock.primary .rvalue{color:#fff;}
+.rsub{
+  font-size:10px;
+  color:var(--muted);
+  margin-top:6px;
+  font-family:var(--mono);
+  line-height:1.4;
+}
+.rblock.primary .rsub{color:rgba(255,255,255,0.38);}
+
+/* ── Risk meter ── */
+.risk-meter{margin-top:22px;}
+.risk-header{
+  display:flex;justify-content:space-between;
+  margin-bottom:7px;
+  font-size:10px;color:var(--muted);
+  font-family:var(--mono);letter-spacing:0.1em;
+  text-transform:uppercase;
+}
+.meter-track{
+  height:3px;
+  background:var(--border);
+  border-radius:99px;
+  overflow:hidden;
+}
+.meter-fill{
+  height:100%;border-radius:99px;
+  width:0%;
+  background:var(--text);
+  transition:width .4s cubic-bezier(.4,0,.2,1),background .25s;
+}
+.risk-status{
+  margin-top:9px;
+  font-size:11px;
+  font-family:var(--mono);
+  color:var(--muted);
+}
+
+/* ── Info note ── */
+.info-note{
+  margin-top:16px;
+  padding:10px 14px;
+  background:var(--surface);
+  border-radius:6px;
+  font-size:11px;
+  color:var(--muted);
+  font-family:var(--mono);
+  line-height:1.7;
+  border:1px solid var(--border);
+}
+.info-note b{color:var(--sub);}
+
+/* ── Scenarios ── */
+.scenario-card{
+  grid-column:1/-1;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:24px 22px;
+}
+table{width:100%;border-collapse:collapse;margin-top:14px;}
+th{
+  text-align:left;padding:7px 12px;
+  border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:10px;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--muted);font-weight:500;
+}
+td{
+  padding:9px 12px;
+  border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:12px;
+  color:var(--text);
+}
+tr:last-child td{border-bottom:none;}
+tr.active-row td{background:var(--surface);}
+td.lot-val{font-weight:600;}
+
+/* ── Specs ── */
+.specs-card{
+  grid-column:1/-1;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:24px 22px;
+}
+.specs-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:10px;
+  margin-top:14px;
+}
+.spec-item{
+  padding:12px 14px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:6px;
+}
+.spec-name{font-size:11px;font-weight:600;color:var(--text);font-family:var(--mono);margin-bottom:3px;}
+.spec-desc{font-size:11px;color:var(--muted);font-family:var(--mono);line-height:1.5;}
+
+/* ── Footer ── */
+footer{
+  margin-top:48px;
+  font-size:11px;color:var(--muted);
+  font-family:var(--mono);
+  text-align:center;line-height:2;
+  letter-spacing:0.04em;
+  border-top:1px solid var(--border);
+  padding-top:24px;
+  width:100%;max-width:940px;
+}
+
+@keyframes flash{0%{opacity:0}100%{opacity:1}}
+.flash{animation:flash .25s ease;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Position Sizing · Risk Management</div>
+  <h1>XAU/USD <span>Lots Calculator</span></h1>
+  <p class="subtitle">Gold spot trading · 100 oz per standard lot · $1.00 pip value</p>
+</header>
+
+<div class="wrapper">
+
+  <!-- Account -->
+  <div class="card">
+    <div class="card-title">Account</div>
+
+    <div class="field">
+      <label>Balance</label>
+      <div class="input-wrap">
+        <span class="pfx" id="balPfx">$</span>
+        <input type="number" id="balance" value="10000" min="1" step="100"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Account Currency</label>
+      <select id="acctCcy" onchange="ccyChanged()">
+        <option value="USD">USD — US Dollar</option>
+        <option value="EUR">EUR — Euro</option>
+        <option value="GBP">GBP — British Pound</option>
+        <option value="JPY">JPY — Japanese Yen</option>
+        <option value="CHF">CHF — Swiss Franc</option>
+        <option value="AUD">AUD — Australian Dollar</option>
+        <option value="CAD">CAD — Canadian Dollar</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Leverage</label>
+      <select id="leverage">
+        <option value="10">1 : 10</option>
+        <option value="20">1 : 20</option>
+        <option value="50">1 : 50</option>
+        <option value="100" selected>1 : 100</option>
+        <option value="200">1 : 200</option>
+        <option value="500">1 : 500</option>
+      </select>
+    </div>
+
+    <label style="display:block;font-size:11px;font-weight:500;color:var(--sub);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase;">Risk Mode</label>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="modePct" onclick="setMode('pct')">% of Balance</button>
+      <button class="toggle-btn" id="modeFixed" onclick="setMode('fixed')">Fixed Amount</button>
+    </div>
+
+    <div class="field" id="pctField">
+      <label>Risk per Trade (%)</label>
+      <input type="number" id="riskPct" value="1" min="0.01" max="100" step="0.1"/>
+    </div>
+    <div class="field" id="fixedField" style="display:none">
+      <label>Risk Amount</label>
+      <div class="input-wrap">
+        <span class="pfx" id="riskPfx">$</span>
+        <input type="number" id="riskFixed" value="100" min="1" step="10"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trade -->
+  <div class="card">
+    <div class="card-title">Trade Setup</div>
+
+    <div class="spot-strip">
+      <span class="slabel">GOLD ENTRY</span>
+      <span id="spotDisplay">—</span>
+    </div>
+
+    <div class="field">
+      <label>Entry Price (USD / oz)</label>
+      <div class="input-wrap">
+        <span class="pfx">$</span>
+        <input type="number" id="entry" value="3320.00" min="0" step="0.10" oninput="updateSpot()"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Stop Loss (USD / oz)</label>
+      <div class="input-wrap">
+        <span class="pfx">$</span>
+        <input type="number" id="sl" value="3300.00" min="0" step="0.10"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Take Profit <span style="color:var(--muted);font-size:10px;">(optional)</span></label>
+      <div class="input-wrap">
+        <span class="pfx">$</span>
+        <input type="number" id="tp" value="" min="0" step="0.10" placeholder="e.g. 3360.00"/>
+      </div>
+    </div>
+
+    <label style="display:block;font-size:11px;font-weight:500;color:var(--sub);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase;">Direction</label>
+    <div class="dir-row">
+      <button class="dir-btn buy active" id="btnBuy" onclick="setDir('buy')">▲ BUY</button>
+      <button class="dir-btn sell" id="btnSell" onclick="setDir('sell')">▼ SELL</button>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">CALCULATE POSITION</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results-card">
+    <div class="card-title">Results</div>
+    <div class="results-grid">
+
+      <div class="rblock primary">
+        <div class="rlabel">Lot Size</div>
+        <div class="rvalue" id="resLots">—</div>
+        <div class="rsub" id="resOz">— troy oz</div>
+      </div>
+
+      <div class="rblock">
+        <div class="rlabel">Risk Amount</div>
+        <div class="rvalue" id="resRisk">—</div>
+        <div class="rsub" id="resRiskPct">—% of balance</div>
+      </div>
+
+      <div class="rblock">
+        <div class="rlabel">Stop Distance</div>
+        <div class="rvalue" id="resSLDist">—</div>
+        <div class="rsub" id="resSLPips">— pips</div>
+      </div>
+
+      <div class="rblock">
+        <div class="rlabel">$ per Pip</div>
+        <div class="rvalue" id="resPipVal">—</div>
+        <div class="rsub" id="resPipSub">at this lot size</div>
+      </div>
+
+      <div class="rblock">
+        <div class="rlabel">Position Value</div>
+        <div class="rvalue" id="resNotional">—</div>
+        <div class="rsub" id="resNotionalSub">notional</div>
+      </div>
+
+      <div class="rblock">
+        <div class="rlabel">Margin Required</div>
+        <div class="rvalue" id="resMargin">—</div>
+        <div class="rsub" id="resMarginPct">—% of balance</div>
+      </div>
+
+      <div class="rblock" id="tpProfBlock" style="display:none">
+        <div class="rlabel">Potential Profit</div>
+        <div class="rvalue" id="resTPProfit">—</div>
+        <div class="rsub" id="resRR">R:R —</div>
+      </div>
+
+      <div class="rblock" id="tpDistBlock" style="display:none">
+        <div class="rlabel">TP Distance</div>
+        <div class="rvalue" id="resTPDist">—</div>
+        <div class="rsub" id="resTPPips">— pips</div>
+      </div>
+
+    </div>
+
+    <div class="risk-meter">
+      <div class="risk-header">
+        <span>Risk Exposure</span>
+        <span id="riskPctLabel">—</span>
+      </div>
+      <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="risk-status" id="riskStatus">Enter values above and press Calculate.</div>
+    </div>
+
+    <div class="info-note" id="noteBox"></div>
+  </div>
+
+  <!-- Scenarios -->
+  <div class="scenario-card">
+    <div class="card-title">Risk Scenarios at This Stop</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Risk %</th>
+          <th>Risk Amt</th>
+          <th>Lot Size</th>
+          <th>Troy Oz</th>
+          <th>Pip Value</th>
+          <th>Margin</th>
+        </tr>
+      </thead>
+      <tbody id="scenarioBody">
+        <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px;font-family:var(--mono);font-size:12px;">Calculate to populate</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Specs -->
+  <div class="specs-card">
+    <div class="card-title">XAU/USD Contract Specs</div>
+    <div class="specs-grid">
+      <div class="spec-item">
+        <div class="spec-name">Contract Size</div>
+        <div class="spec-desc">1 standard lot = 100 troy oz</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Pip Size</div>
+        <div class="spec-desc">$0.01 per oz (1 tick)</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Pip Value / Lot</div>
+        <div class="spec-desc">$1.00 USD per pip</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">$1 Price Move</div>
+        <div class="spec-desc">$100 per standard lot</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Mini Lot (0.10)</div>
+        <div class="spec-desc">10 oz · $0.10 per pip</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Micro Lot (0.01)</div>
+        <div class="spec-desc">1 oz · $0.01 per pip</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Typical Spread</div>
+        <div class="spec-desc">20–50 pips (broker varies)</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-name">Trading Hours</div>
+        <div class="spec-desc">Sun 22:00–Fri 21:00 UTC</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Educational use only · Verify specs with your broker<br>
+  XAU/USD · 1 lot = 100 oz · pip = $0.01/oz · pip value/lot = $1.00 USD
+</footer>
+
+<script>
+const PIP  = 0.01;
+const OZ   = 100;
+const SYMS = {USD:'$',EUR:'€',GBP:'£',JPY:'¥',CHF:'Fr ',AUD:'A$',CAD:'C$'};
+const RATES= {USD:1,EUR:1.09,GBP:1.27,JPY:0.0067,CHF:1.11,AUD:0.65,CAD:0.74};
+
+let riskMode='pct', dir='buy';
+
+function setMode(m){
+  riskMode=m;
+  document.getElementById('modePct').classList.toggle('active',m==='pct');
+  document.getElementById('modeFixed').classList.toggle('active',m==='fixed');
+  document.getElementById('pctField').style.display   = m==='pct'   ?'':'none';
+  document.getElementById('fixedField').style.display = m==='fixed' ?'':'none';
+}
+function setDir(d){
+  dir=d;
+  document.getElementById('btnBuy').classList.toggle('active',d==='buy');
+  document.getElementById('btnSell').classList.toggle('active',d==='sell');
+}
+function ccyChanged(){
+  const c=document.getElementById('acctCcy').value;
+  const s=SYMS[c]||c+' ';
+  document.getElementById('balPfx').textContent=s;
+  document.getElementById('riskPfx').textContent=s;
+}
+function updateSpot(){
+  const v=parseFloat(document.getElementById('entry').value);
+  document.getElementById('spotDisplay').textContent = v ? '$'+fmt(v,2)+' / oz' : '—';
+}
+function fmt(n,d=2){return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtC(n,c,d=2){return (SYMS[c]||c+' ')+fmt(n,d);}
+function setVal(id,v){
+  const el=document.getElementById(id);
+  el.textContent=v;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+function calcPos(balance,riskAmt,slDist,acctRate){
+  const pipValPerLot = (PIP*OZ)/acctRate; // in account currency
+  const slPips = slDist/PIP;
+  const lots = riskAmt/(slPips*pipValPerLot);
+  return {lots,slPips,pipValPerLot};
+}
+
+function calculate(){
+  const balance  = parseFloat(document.getElementById('balance').value);
+  const ccy      = document.getElementById('acctCcy').value;
+  const leverage = parseFloat(document.getElementById('leverage').value);
+  const entry    = parseFloat(document.getElementById('entry').value);
+  const sl       = parseFloat(document.getElementById('sl').value);
+  const tpRaw    = document.getElementById('tp').value;
+  const tp       = tpRaw ? parseFloat(tpRaw) : null;
+
+  if(!balance||!entry||!sl||!leverage){alert('Please fill all required fields.');return;}
+  const slDist=Math.abs(entry-sl);
+  if(slDist<0.01){alert('Stop loss too close to entry (min $0.01).');return;}
+  if(dir==='buy'&&sl>=entry){alert('Buy trade: Stop Loss must be below Entry.');return;}
+  if(dir==='sell'&&sl<=entry){alert('Sell trade: Stop Loss must be above Entry.');return;}
+
+  let riskAmt;
+  if(riskMode==='pct'){
+    const p=parseFloat(document.getElementById('riskPct').value);
+    if(!p||p<=0){alert('Risk % must be positive.');return;}
+    riskAmt=balance*p/100;
+  } else {
+    riskAmt=parseFloat(document.getElementById('riskFixed').value);
+    if(!riskAmt||riskAmt<=0){alert('Risk amount must be positive.');return;}
+  }
+
+  const acctRate=RATES[ccy]||1;
+  const {lots,slPips,pipValPerLot}=calcPos(balance,riskAmt,slDist,acctRate);
+  const pipValTotal = pipValPerLot*lots;
+  const oz          = lots*OZ;
+  const notionalUSD = lots*OZ*entry;
+  const notionalAcct= notionalUSD/acctRate;
+  const marginAcct  = notionalAcct/leverage;
+  const riskPct     = (riskAmt/balance)*100;
+
+  let tpDist=null,tpPips=null,tpProfit=null,rr=null;
+  if(tp&&!isNaN(tp)&&tp>0){
+    tpDist=Math.abs(tp-entry);
+    tpPips=tpDist/PIP;
+    tpProfit=tpPips*pipValTotal;
+    rr=tpProfit/riskAmt;
+  }
+
+  setVal('resLots',   lots<0.001?lots.toFixed(5):lots.toFixed(2));
+  document.getElementById('resOz').textContent=fmt(oz,2)+' troy oz';
+  setVal('resRisk',   fmtC(riskAmt,ccy));
+  document.getElementById('resRiskPct').textContent=fmt(riskPct,2)+'% of balance';
+  setVal('resSLDist', '$'+fmt(slDist,2)+'/oz');
+  document.getElementById('resSLPips').textContent=fmt(slPips,0)+' pips';
+  setVal('resPipVal', fmtC(pipValTotal,ccy));
+  document.getElementById('resPipSub').textContent=fmtC(pipValPerLot,ccy,4)+' per pip/lot';
+  setVal('resNotional',fmtC(notionalAcct,ccy,0));
+  document.getElementById('resNotionalSub').textContent=lots.toFixed(2)+' lots × 100oz × $'+fmt(entry,2);
+  setVal('resMargin', fmtC(marginAcct,ccy));
+  document.getElementById('resMarginPct').textContent=fmt((marginAcct/balance)*100,2)+'% of balance';
+
+  if(tpDist!==null){
+    document.getElementById('tpProfBlock').style.display='';
+    document.getElementById('tpDistBlock').style.display='';
+    setVal('resTPProfit',fmtC(tpProfit,ccy));
+    document.getElementById('resRR').textContent='R:R = 1 : '+rr.toFixed(2);
+    setVal('resTPDist','$'+fmt(tpDist,2)+'/oz');
+    document.getElementById('resTPPips').textContent=fmt(tpPips,0)+' pips';
+  } else {
+    document.getElementById('tpProfBlock').style.display='none';
+    document.getElementById('tpDistBlock').style.display='none';
+  }
+
+  // Meter
+  const fill=Math.min(riskPct,10);
+  const meter=document.getElementById('meterFill');
+  meter.style.width=(fill/10*100)+'%';
+  meter.style.background=riskPct<=1?'#111':riskPct<=2?'#555':riskPct<=5?'#888':'#c0392b';
+  document.getElementById('riskPctLabel').textContent=fmt(riskPct,2)+'%';
+  document.getElementById('riskStatus').textContent=
+    riskPct<=1 ? '✓ Conservative — within safe limits for gold trading.' :
+    riskPct<=2 ? '✓ Moderate — acceptable, monitor drawdown carefully.' :
+    riskPct<=5 ? '⚠ Aggressive — gold volatility can amplify losses fast.' :
+                 '✗ Very High — well above recommended risk for XAU/USD.';
+
+  // Note
+  document.getElementById('noteBox').innerHTML=
+    `Entry <b>$${fmt(entry,2)}</b> &nbsp;·&nbsp; `+
+    `SL <b>$${fmt(sl,2)}</b> &nbsp;·&nbsp; `+
+    `Distance <b>$${fmt(slDist,2)}/oz</b> = <b>${fmt(slPips,0)} pips</b> &nbsp;·&nbsp; `+
+    `Pip value/lot <b>${fmtC(pipValPerLot,ccy,4)}</b> &nbsp;·&nbsp; `+
+    `Leverage <b>1:${leverage}</b>`;
+
+  // Scenarios
+  const tbody=document.getElementById('scenarioBody');
+  tbody.innerHTML='';
+  [0.5,1,1.5,2,3,5].forEach(p=>{
+    const ra=balance*p/100;
+    const {lots:sl2,pipValPerLot:pv2}=calcPos(balance,ra,slDist,acctRate);
+    const margin2=(sl2*OZ*entry/leverage)/acctRate;
+    const isActive=Math.abs(riskPct-p)<0.01;
+    tbody.innerHTML+=`<tr class="${isActive?'active-row':''}">
+      <td>${p}%</td>
+      <td>${fmtC(ra,ccy)}</td>
+      <td class="lot-val">${sl2<0.001?sl2.toFixed(5):sl2.toFixed(2)}</td>
+      <td>${fmt(sl2*OZ,2)} oz</td>
+      <td>${fmtC(pv2*sl2,ccy,4)}</td>
+      <td>${fmtC(margin2,ccy)}</td>
+    </tr>`;
+  });
+}
+
+window.addEventListener('load',()=>{updateSpot();calculate();});
+document.addEventListener('keydown',e=>{if(e.key==='Enter')calculate();});
+</script>
+</body>
+</html>
